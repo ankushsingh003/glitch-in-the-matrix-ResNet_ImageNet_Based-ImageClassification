@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+models/*.pth
+Data Set */
+.ipynb_checkpoints/
+.DS_Store
