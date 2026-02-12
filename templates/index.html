@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Glitch in the Matrix | AI Detector</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #00ff41; /* Matrix Green */
+            --danger: #ff0055;
+            --bg: #0d0d0d;
+            --card-bg: #1a1a1a;
+            --text: #e0e0e0;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Matrix Background Animation */
+        #matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.1;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 2rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3rem;
+            color: var(--primary);
+            text-shadow: 0 0 10px rgba(0, 255, 65, 0.5);
+            margin-bottom: 0.5rem;
+            text-align: center;
+        }
+
+        p.subtitle {
+            color: #888;
+            margin-bottom: 3rem;
+            text-align: center;
+        }
+
+        .upload-card {
+            background: var(--card-bg);
+            border: 1px solid #333;
+            border-radius: 15px;
+            padding: 2rem;
+            width: 100%;
+            text-align: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .upload-card:hover {
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.2);
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            margin-bottom: 1rem;
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        .btn {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            padding: 10px 20px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-radius: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:hover {
+            background: var(--primary);
+            color: var(--bg);
+            box-shadow: 0 0 15px var(--primary);
+        }
+
+        #preview-image {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 10px;
+            margin-top: 1rem;
+            display: none;
+            border: 2px solid #333;
+        }
+
+        #analyze-btn {
+            margin-top: 1rem;
+            display: none;
+            width: 100%;
+            background: var(--primary);
+            color: var(--bg);
+        }
+
+        #result-area {
+            margin-top: 2rem;
+            width: 100%;
+            display: none;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .prediction-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            margin: 0;
+        }
+
+        .real { color: var(--primary); text-shadow: 0 0 15px var(--primary); }
+        .fake { color: var(--danger); text-shadow: 0 0 15px var(--danger); }
+
+        .confidence-bar {
+            height: 10px;
+            background: #333;
+            border-radius: 5px;
+            margin-top: 1rem;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            transition: width 1s ease-out;
+        }
+
+        .loader {
+            border: 4px solid #333;
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+            display: none;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        footer {
+            text-align: center;
+            padding: 1rem;
+            background: #111;
+            color: #555;
+            font-size: 0.9rem;
+            border-top: 1px solid #222;
+        }
+
+        footer b { color: var(--primary); }
+    </style>
+</head>
+<body>
+    <canvas id="matrix-bg"></canvas>
+
+    <div class="container">
+        <h1>GLITCH IN THE MATRIX</h1>
+        <p class="subtitle">Advanced Neural Network for Synthetic Image Detection</p>
+
+        <div class="upload-card">
+            <label for="file-input" class="btn">Select Image</label>
+            <input type="file" id="file-input" accept="image/*">
+            <div id="file-name" style="margin-top: 10px; color: #aaa;"></div>
+            <img id="preview-image" alt="Preview">
+            <button id="analyze-btn" class="btn">Analyze Pattern</button>
+            <div id="loader" class="loader"></div>
+        </div>
+
+        <div id="result-area">
+            <div class="result-card">
+                <h2 class="prediction-text" id="prediction-text"></h2>
+                <p id="confidence-text" style="font-size: 1.2rem; margin-top: 10px;"></p>
+                
+                <div style="margin-top: 20px; text-align: left;">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Real Probability</span>
+                        <span id="real-prob"></span>
+                    </div>
+                    <div class="confidence-bar">
+                        <div id="real-bar" class="confidence-fill" style="background: var(--primary); width: 0%;"></div>
+                    </div>
+                    
+                    <div style="display: flex; justify-content: space-between; margin-top: 10px;">
+                        <span>Fake Probability</span>
+                        <span id="fake-prob"></span>
+                    </div>
+                    <div class="confidence-bar">
+                        <div id="fake-bar" class="confidence-fill" style="background: var(--danger); width: 0%;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        Built with 💻 & ☕ by <b>Ankush Kumar Singh</b>
+    </footer>
+
+    <script>
+        const fileInput = document.getElementById('file-input');
+        const previewImage = document.getElementById('preview-image');
+        const analyzeBtn = document.getElementById('analyze-btn');
+        const loader = document.getElementById('loader');
+        const resultArea = document.getElementById('result-area');
+        const fileNameDisplay = document.getElementById('file-name');
+
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                fileNameDisplay.textContent = file.name;
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    previewImage.src = e.target.result;
+                    previewImage.style.display = 'block';
+                    analyzeBtn.style.display = 'inline-block';
+                    resultArea.style.display = 'none'; // Hide previous results
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        analyzeBtn.addEventListener('click', function() {
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            loader.style.display = 'block';
+            analyzeBtn.style.display = 'none';
+            resultArea.style.display = 'none';
+
+            fetch('/predict', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                loader.style.display = 'none';
+                analyzeBtn.style.display = 'inline-block';
+                
+                if (data.error) {
+                    alert('Error: ' + data.error);
+                } else {
+                    showResult(data);
+                }
+            })
+            .catch(error => {
+                loader.style.display = 'none';
+                analyzeBtn.style.display = 'inline-block';
+                alert('Error: ' + error);
+            });
+        });
+
+        function showResult(data) {
+            resultArea.style.display = 'block';
+            const predText = document.getElementById('prediction-text');
+            const confText = document.getElementById('confidence-text');
+            
+            if (data.result === 'Real') {
+                predText.textContent = "REAL";
+                predText.className = "prediction-text real";
+            } else {
+                predText.textContent = "FAKE";
+                predText.className = "prediction-text fake";
+            }
+            
+            confText.textContent = `Confidence: ${data.confidence}`;
+            
+            document.getElementById('real-prob').textContent = data.real_prob;
+            document.getElementById('fake-prob').textContent = data.fake_prob;
+            
+            // Parse percentages for bar width
+            document.getElementById('real-bar').style.width = data.real_prob;
+            document.getElementById('fake-bar').style.width = data.fake_prob;
+        }
+
+        // Matrix Rain Effect
+        const canvas = document.getElementById('matrix-bg');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const katakana = 'アァカサタナハマヤャラワガザダバパイィキシチニヒミリヰギジヂビピウゥクスツヌフムユュルグズブヅプエェケセテネヘメレヱゲゼデベペオォコソトノホモヨョロヲゴゾドボポヴッン';
+        const latin = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const nums = '0123456789';
+        const alphabet = katakana + latin + nums;
+
+        const fontSize = 16;
+        const columns = canvas.width/fontSize;
+
+        const rainDrops = [];
+        for( let x = 0; x < columns; x++ ) {
+            rainDrops[x] = 1;
+        }
+
+        const draw = () => {
+            ctx.fillStyle = 'rgba(13, 13, 13, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#0F0';
+            ctx.font = fontSize + 'px monospace';
+
+            for(let i = 0; i < rainDrops.length; i++)
+            {
+                const text = alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+                ctx.fillText(text, i*fontSize, rainDrops[i]*fontSize);
+
+                if(rainDrops[i]*fontSize > canvas.height && Math.random() > 0.975){
+                    rainDrops[i] = 0;
+                }
+                rainDrops[i]++;
+            }
+        };
+
+        setInterval(draw, 30);
+
+        window.addEventListener('resize', () => {
+             canvas.width = window.innerWidth;
+             canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>
